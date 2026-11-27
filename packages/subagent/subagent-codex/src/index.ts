@@ -39,6 +39,13 @@ export interface Config {
   /** Native Codex model fixed for this instance; omitted to inherit Codex settings. */
   model?: string
   /**
+   * Optional absolute path to a Codex executable to run instead of the
+   * Bundle's pinned package-local wrapper. Point it at a newer Codex release to
+   * use the models that only that release's catalog exposes. Absolute path;
+   * omitted to use the bundled payload.
+   */
+  codexBin?: string
+  /**
    * Explicit environment entries layered over the subprocess seam's
    * credential-scrubbed parent environment.
    */
@@ -52,13 +59,14 @@ export interface Config {
 export const Config: z<Config> = z.object({
   providerName: z.string().min(1).default(DEFAULT_PROVIDER_NAME),
   model: z.string().min(1),
+  codexBin: z.string().min(1),
   env: z.dict(z.string()).default({}),
   permissionMode: z.union([...CODEX_PERMISSION_MODES])
     .default(DEFAULT_CODEX_PERMISSION_MODE),
   disposeGraceMs: z.number().default(DEFAULT_DISPOSE_GRACE_MS),
 })
 
-type ResolvedConfig = Omit<Required<Config>, 'model'> & Pick<Config, 'model'>
+type ResolvedConfig = Omit<Required<Config>, 'model' | 'codexBin'> & Pick<Config, 'model' | 'codexBin'>
 
 class CodexProvider implements SubagentProvider {
   readonly capabilities: SubagentCapabilities = NO_START_CAPABILITIES
@@ -85,6 +93,7 @@ class CodexProvider implements SubagentProvider {
     const spec: CodexRunSpec = {
       cwd,
       ...this.config.model === undefined ? {} : { model: this.config.model },
+      ...this.config.codexBin === undefined ? {} : { codexBin: this.config.codexBin },
       permissionMode: this.config.permissionMode,
       env: this.config.env,
       disposeGraceMs: this.config.disposeGraceMs,
@@ -108,6 +117,7 @@ export function apply(ctx: Context, config: Config): void {
   const resolved: ResolvedConfig = {
     providerName: config.providerName ?? DEFAULT_PROVIDER_NAME,
     ...config.model === undefined ? {} : { model: config.model },
+    ...config.codexBin === undefined ? {} : { codexBin: config.codexBin },
     env: config.env as Record<string, string>,
     permissionMode: config.permissionMode ?? DEFAULT_CODEX_PERMISSION_MODE,
     disposeGraceMs: config.disposeGraceMs as number,

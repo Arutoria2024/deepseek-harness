@@ -395,6 +395,11 @@ describe('task admission and package contracts', () => {
       'app-server',
       '--stdio',
     ])
+    expect(codexAppServerArgv('/custom/codex')).toEqual([
+      '/custom/codex',
+      'app-server',
+      '--stdio',
+    ])
 
     const lockfile = readFileSync(resolve(root, '../../../pnpm-lock.yaml'), 'utf8')
     for (const packageName of CODEX_PLATFORM_PACKAGES) {
